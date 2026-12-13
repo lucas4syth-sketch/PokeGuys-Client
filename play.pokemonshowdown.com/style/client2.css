@@ -2,6 +2,7 @@
  * Global
  *********************************************************/
 
+
  html, body {
 	margin: 0;
 	padding: 0;
@@ -26,7 +27,8 @@ body {
 	font-family: Verdana, Helvetica, Arial, sans-serif;
 
 	/* see https://pokemonshowdown.com/credits */
-	background: #344b6c url(../fx/client-bg-charizards.jpg) no-repeat left center fixed;
+	background: #172334 url(../pokeguys-background.jpg) no-repeat center center fixed !important;
+background-size: cover !important;
 	-webkit-background-size: cover;
 	-moz-background-size: cover;
 	-o-background-size: cover;
