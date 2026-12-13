@@ -84,7 +84,8 @@
 			scriptEl.src = src.replace(/.*\/(data|js)\//g, 'https://play.pokemonshowdown.com/$1/');
 			document.head.appendChild(scriptEl);
 		}
-		Config.testclient = true;
+Config.testclient = true;
+
 Config.defaultserver = {
     id: 'pokeguys.onrender.com:443',
     host: 'pokeguys.onrender.com',
@@ -94,21 +95,6 @@ Config.defaultserver = {
     prefix: '/showdown',
     registered: false
 };
-};
-		(function() {
-			if (location.search !== '') {
-				var m = /\?~~(([^:\/]*)(:[0-9]*)?)/.exec(location.search);
-				if (m) {
-					Config.defaultserver = {
-						id: m[1],
-						host: m[2],
-						port: (m[3] && parseInt(m[3].substr(1))) || 8000
-					};
-				} else {
-					alert('Unrecognised query string syntax: ' + location.search);
-				}
-			}
-		})();
 	</script>
 	<script nomodule src="/js/lib/ps-polyfill.js"></script>
 	<script src="../config/testclient-key.js"></script>
