@@ -84,3 +84,14 @@ if (full) {
 }
 
 execSync(`node ./build-tools/update` + full, options);
+// PokeGuys local data test
+fs.mkdirSync('play.pokemonshowdown.com/data', {
+    recursive: true
+});
+
+execFileSync('curl', [
+    '-fsSL',
+    'https://play.pokemonshowdown.com/data/pokedex.js',
+    '-o',
+    'play.pokemonshowdown.com/data/pokedex.js'
+], { stdio: 'inherit' });
