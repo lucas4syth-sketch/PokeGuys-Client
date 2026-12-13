@@ -723,64 +723,90 @@ class PSUser extends PSStreamModel<PSLoginState | null> {
 		}
 		return name.trim();
 	}
-	changeName(name: string) {
-		name = this.validateName(name);
-		const userid = toID(name);
-		if (!userid) {
-			this.updateLogin({ name, error: "Usernames must contain at least one letter." });
-			return;
-		}
+changeName(name: string) {
+    name = this.validateName(name);
 
-		if (userid === this.userid) {
-			PS.send(`/trn ${name}`);
-			this.update({ success: true });
-			return;
-		}
-		this.loggingIn = name;
-		this.update(null);
-		PSLoginServer.rawQuery(
-			'getassertion', { userid, challstr: this.challstr }
-		).then(res => {
-			this.handleAssertion(name, res);
-			this.updateRegExp();
-		});
-	}
-	changeNameWithPassword(name: string, password: string, special: PSLoginState = { needsPassword: true }) {
-		this.loggingIn = name;
-		if (!password && !special) {
-			this.updateLogin({
-				name,
-				error: "Password can't be empty.",
-				...special as any,
-			});
-		}
-		this.update(null);
-		PSLoginServer.query(
-			'login', { name, pass: password, challstr: this.challstr }
-		).then(data => {
-			this.loggingIn = null;
-			if (data?.curuser?.loggedin) {
-				// success!
-				const username = data.curuser.username;
-				this.registered = { name: username, userid: toID(username) };
-				this.handleAssertion(name, data.assertion);
-			} else {
-				// wrong password
-				if (special.needsGoogle) {
-					try {
-						// @ts-expect-error gapi included dynamically
-						gapi.auth2.getAuthInstance().signOut();
-					} catch {}
-				}
-				this.updateLogin({
-					name,
-					error: data?.error || 'Wrong password.',
-					...special as any,
-				});
-			}
-		});
-	}
-	updateLogin(update: PSLoginState) {
+    if (!toID(name)) {
+        this.updateLogin({
+            error: 'Please enter a username.'
+        });
+        return;
+    }
+
+    this.loggingIn = null;
+    this.updateLogin({
+        name,
+        needsPassword: true
+    });
+}
+
+async changeNameWithPassword(
+    name: string,
+    password: string,
+    _special: PSLoginState = { needsPassword: true }
+) {
+    const userid = toID(name);
+    const challenge = this.challstr.split('|').pop() || '';
+
+    if (!password || !challenge || !PS.connection?.connected) {
+        this.updateLogin({
+            name,
+            needsPassword: true,
+            error: 'Enter your login code and make sure you are connected.'
+        });
+        return;
+    }
+
+    try {
+        const encoder = new TextEncoder();
+
+        const hash = await crypto.subtle.digest(
+            'SHA-256',
+            encoder.encode(password)
+        );
+
+        const key = await crypto.subtle.importKey(
+            'raw',
+            hash,
+            { name: 'HMAC', hash: 'SHA-256' },
+            false,
+            ['sign']
+        );
+
+        const signature = await crypto.subtle.sign(
+            'HMAC',
+            key,
+            encoder.encode(`${userid}:${challenge}`)
+        );
+
+        const proof = Array.from(
+            new Uint8Array(signature),
+            byte => byte.toString(16).padStart(2, '0')
+        ).join('');
+
+        if (
+            !PS.connection?.connected ||
+            this.challstr.split('|').pop() !== challenge
+        ) {
+            throw new Error('Connection changed.');
+        }
+
+        PS.connection.send(
+            `|/trn ${name},0,pokeguys:${proof}`
+        );
+
+        this.loggingIn = null;
+        this.update({ success: true });
+
+    } catch {
+        this.loggingIn = null;
+        this.updateLogin({
+            name,
+            needsPassword: true,
+            error: 'Login failed. Please try again.'
+        });
+    }
+}
 		this.update(update);
 		if (!PS.rooms['login']) {
 			PS.join('login' as RoomID, { args: update });
