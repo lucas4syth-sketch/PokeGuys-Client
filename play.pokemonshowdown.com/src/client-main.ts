@@ -807,11 +807,12 @@ async changeNameWithPassword(
         });
     }
 }
-		this.update(update);
-		if (!PS.rooms['login']) {
-			PS.join('login' as RoomID, { args: update });
-		}
-	}
+	updateLogin(update: PSLoginState) {
+    this.update(update);
+    if (!PS.rooms['login']) {
+        PS.join('login' as RoomID, { args: update });
+    }
+}
 	handleAssertion(name: string, assertion?: string | null) {
 		if (!assertion) {
 			PS.alert(TL`Error logging in.`);
