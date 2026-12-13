@@ -251,8 +251,9 @@ export class PSHeader extends preact.Component {
 			<div class="scrollable-part">
 				<img
 					class="logo"
-					src={`https://${Config.routes.client}/iconbeta.png`}
-					alt="Pokémon Showdown! (beta)"
+					src="/pokeguys-background.jpg"
+style={{ objectFit: 'contain' }}
+					alt="PokeGuys"
 					width="50" height="50"
 				/>
 				<div class="tablist" role="tablist">
