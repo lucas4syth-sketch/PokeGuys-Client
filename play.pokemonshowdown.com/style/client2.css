@@ -2560,3 +2560,10 @@ pre.textbox.textbox-empty[placeholder]:before {
 .mini-window[data-roomid="news"] {
     display: none !important;
 }
+/* PokeGuys header logo */
+#header img.logo {
+    content: url("/pokeguys-background.jpg") !important;
+    width: 90px !important;
+    height: 48px !important;
+    object-fit: contain !important;
+}
