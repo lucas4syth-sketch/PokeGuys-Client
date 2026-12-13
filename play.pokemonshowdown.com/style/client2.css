@@ -2554,3 +2554,7 @@ pre.textbox.textbox-empty[placeholder]:before {
 .dark .userlist span {
 	text-shadow: 1px 1px 0 #222222;
 }
+/* PokeGuys custom styling */
+.mini-window[data-roomid="news"] {
+    display: none !important;
+}
