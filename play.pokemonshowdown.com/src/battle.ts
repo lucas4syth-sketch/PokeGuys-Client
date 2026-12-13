@@ -1835,7 +1835,7 @@ export class Battle {
 					// battle-log will convert this into <abbr>
 					damageinfo = '||' + hover + '||' + damageinfo + '||';
 				}
-				args[3] = damageinfo;
+				args[3] = this.tier === '[Gen 4] PokeGuys Singles' ? '' : damageinfo;
 			}
 			this.scene.damageAnim(poke, Pokemon.getFormattedRange(range, 0, ' to '));
 			this.log(args, kwArgs);
