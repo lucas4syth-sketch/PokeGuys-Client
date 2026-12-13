@@ -84,14 +84,39 @@ if (full) {
 }
 
 execSync(`node ./build-tools/update` + full, options);
-// PokeGuys local data test
-fs.mkdirSync('play.pokemonshowdown.com/data', {
-    recursive: true
-});
+// PokeGuys local game data
+const localDataFiles = [
+    'data/graphics.js',
+    'data/text/en.js',
+    'data/commands.js',
+    'data/pokedex.js',
+    'data/moves.js',
+    'data/items.js',
+    'data/abilities.js',
+    'data/search-index.js',
+    'data/teambuilder-tables.js',
+    'data/pokedex-mini.js',
+    'data/pokedex-mini-bw.js',
+    'data/typechart.js',
+    'data/aliases.js',
+    'js/server/chat-formatter.js'
+];
 
-execFileSync('curl', [
-    '-fsSL',
-    'https://play.pokemonshowdown.com/data/pokedex.js',
-    '-o',
-    'play.pokemonshowdown.com/data/pokedex.js'
-], { stdio: 'inherit' });
+for (const file of localDataFiles) {
+    const destination = 'play.pokemonshowdown.com/' + file;
+
+    fs.mkdirSync(require('path').dirname(destination), {
+        recursive: true
+    });
+
+    execFileSync('curl', [
+        '-fsSL',
+        '--retry', '3',
+        'https://play.pokemonshowdown.com/' + file,
+        '-o',
+        destination
+    ], { stdio: 'inherit' });
+
+    console.log('PokeGuys: Ready - ' + file);
+}
+
