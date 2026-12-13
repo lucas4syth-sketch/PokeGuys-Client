@@ -85,11 +85,15 @@
 			document.head.appendChild(scriptEl);
 		}
 		Config.testclient = true;
-		Config.defaultserver = {
+Config.defaultserver = {
     id: 'pokeguys.onrender.com:443',
     host: 'pokeguys.onrender.com',
     port: 443,
-    httpport: 80
+    httpport: 80,
+    protocol: 'https',
+    prefix: '/showdown',
+    registered: false
+};
 };
 		(function() {
 			if (location.search !== '') {
