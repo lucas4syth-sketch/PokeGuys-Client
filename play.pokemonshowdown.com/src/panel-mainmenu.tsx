@@ -754,12 +754,14 @@ class MainMenuPanel extends PSRoomPanel<MainMenuRoom> {
 	override render() {
 		const onlineButton = ' button' + (PS.isOffline ? ' disabled' : '');
 		const tinyLayout = this.props.room.width < 620 ? ' tiny-layout' : '';
-		const logoPrefix = Config.testclient ? '' : Dex.resourcePrefix;
-		const logo = PSView.narrowMode && <img
-			class="mainmenu-logo" src={`${logoPrefix}pokemonshowdownbeta.png`}
-			srcSet={`${logoPrefix}pokemonshowdownbeta@2x.png 2x`}
-			width="146" height="44" alt="Pokémon Showdown! (beta)"
-		/>;
+		const logo = <img
+    class="mainmenu-logo"
+    src="/pokeguys-logo.jpg"
+    width="240"
+    height="135"
+    alt="PokeGuys"
+    style={{ borderRadius: '10px' }}
+/>;
 		return <PSPanelWrapper room={this.props.room} onDragEnter={this.handleDragEnter}>
 			<div class={`mainmenu-mini-windows${tinyLayout}`}>
 				{tinyLayout && logo}
