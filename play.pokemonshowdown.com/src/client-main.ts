@@ -2448,7 +2448,7 @@ export const PS = new class extends PSModel {
 				this.update();
 				continue;
 			} case 'nametaken': {
-				PS.join('login' as RoomID, { args: { error: `Someone is already using the name ${args[1]}.` } });
+				PS.join('login' as RoomID, { args: { error: args[2] || 'PokeGuys login failed.' } });
 				break;
 			} case 'chat': case 'c': {
 				if (args[1] === '~' && (args[2] + ' ').startsWith('/warn ')) {
