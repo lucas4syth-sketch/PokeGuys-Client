@@ -424,8 +424,9 @@ export class TeamEditorState extends PSModel {
 		return teams;
 	}
 	canAdd(): boolean {
-		return this.sets.length < 6 || this.team.isBox;
-	}
+    const maxSize = this.team.format === 'gen4pokeguyssingles' ? 9 : 6;
+    return this.sets.length < maxSize || this.team.isBox;
+				 }
 	showItem(set: Dex.PokemonSet) {
 		return !!(this.gen > 1 && !this.format.isLetsGo || set.item);
 	}
