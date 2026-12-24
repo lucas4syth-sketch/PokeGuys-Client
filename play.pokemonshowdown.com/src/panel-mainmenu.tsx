@@ -1146,12 +1146,24 @@ export function PokeGuysDraftTeamPicker() {
 				format="gen4pokeguyssingles"
 				hideFormat
 				onSubmit={(_event, _format, team) => {
-					if (!team) return;
+				if (!team) return;
 
-					PS.alert(
-						`Selected team: ${team.name}\n\n` +
-						`Team loaded successfully. Nothing has been submitted yet.`
-					);
+const count = team.packedTeam.split(']').filter(Boolean).length;
+
+if (count !== 9) {
+    PS.alert(
+        `Your draft team must contain exactly 9 Pokémon.\n\n` +
+        `Currently selected: ${count}/9`
+    );
+    return;
+}
+
+PS.alert(
+    `Selected team: ${team.name}\n\n` +
+    `Team size: 9/9 Pokémon\n` +
+    `Team size check passed.\n\n` +
+    `Nothing has been submitted yet.`
+);
 				}}
 			>
 				<button class="button" type="submit">
