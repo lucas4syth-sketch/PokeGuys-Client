@@ -1136,5 +1136,29 @@ export class TeamForm extends preact.Component<{
 		</form>;
 	}
 }
+export function PokeGuysDraftTeamPicker() {
+	return (
+		<div class="pad">
+			<h2>Draft Team Registration</h2>
+			<p>Select your nine-Pokémon team from the Teambuilder.</p>
 
+			<TeamForm
+				format="gen4pokeguyssingles"
+				hideFormat
+				onSubmit={(_event, _format, team) => {
+					if (!team) return;
+
+					PS.alert(
+						`Selected team: ${team.name}\n\n` +
+						`Team loaded successfully. Nothing has been submitted yet.`
+					);
+				}}
+			>
+				<button class="button" type="submit">
+					Preview Draft Team
+				</button>
+			</TeamForm>
+		</div>
+	);
+}
 PS.addRoomType(NewsPanel, MainMenuPanel);
