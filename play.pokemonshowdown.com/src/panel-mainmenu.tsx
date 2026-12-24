@@ -1137,43 +1137,95 @@ export class TeamForm extends preact.Component<{
 	}
 }
 export function PokeGuysDraftTeamPicker() {
-	return (
-		<div class="pad">
-			<h2>Draft Team Registration</h2>
-			<p>Select your nine-Pokémon team from the Teambuilder.</p>
+    return (
+        <div class="pad">
+            <h2>Draft Team Registration</h2>
 
-			<TeamForm
-				format="gen4pokeguyssingles"
-				hideFormat
-				onSubmit={(_event, _format, team) => {
-				if (!team) return;
+            <p>Select your nine-Pokémon team from the Teambuilder.</p>
 
-const count = team.packedTeam.split(']').filter(Boolean).length;
+            <TeamForm
+                format="gen4pokeguyssingles"
+                hideFormat
 
-if (count !== 9) {
-    PS.alert(
-        `Your draft team must contain exactly 9 Pokémon.\n\n` +
-        `Currently selected: ${count}/9`
+                onValidate={(_event, _format, team) => {
+                    if (!team) return;
+
+                    const sets = team.packedTeam
+                        .split(']')
+                        .filter(Boolean);
+
+                    if (sets.length !== 9) {
+                        PS.alert(
+                            `Your draft team must contain exactly 9 Pokémon.\n\n` +
+                            `Currently selected: ${sets.length}/9`
+                        );
+                        return;
+                    }
+
+                    const species = sets.map(set => {
+                        const fields = set.split('|');
+                        return toID(fields[1] || fields[0]);
+                    });
+
+                    PS.send(`/pgdraftcheck ${species.join(',')}`);
+                }}
+
+                onSubmit={(_event, _format, team) => {
+                    if (!team) return;
+
+                    const count = team.packedTeam
+                        .split(']')
+                        .filter(Boolean).length;
+
+                    if (count !== 9) {
+                        PS.alert(
+                            `Your draft team must contain exactly 9 Pokémon.\n\n` +
+                            `Currently selected: ${count}/9`
+                        );
+                        return;
+                    }
+
+                    const confirmed = window.confirm(
+                        `Submit "${team.name}" for the Draft Tournament?\n\n` +
+                        `This will replace any previously submitted team.\n\n` +
+                        `You may resubmit until the tournament begins.\n\n` +
+                        `Held items can still be changed after registration locks.`
+                    );
+
+                    if (!confirmed) return;
+
+                    PS.send(
+                        `/pgdraftsubmit ${encodeURIComponent(team.packedTeam)}`
+                    );
+                }}
+            >
+                <button
+                    class="button"
+                    type="button"
+                    name="validate"
+                >
+                    Preview Draft Team
+                </button>
+
+                {' '}
+
+                <button
+                    class="button"
+                    type="submit"
+                    style="font-weight:bold;"
+                >
+                    Submit Draft Team
+                </button>
+            </TeamForm>
+
+            <p>
+                <small>
+                    Movesets remain private. Teams lock when the
+                    tournament begins. Held items may be changed
+                    between battles.
+                </small>
+            </p>
+        </div>
     );
-    return;
-}
-
-const species = team.packedTeam
-    .split(']')
-    .filter(Boolean)
-    .map(set => {
-        const fields = set.split('|');
-        return toID(fields[1] || fields[0]);
-    });
-
-PS.send(`/pgdraftcheck ${species.join(',')}`);
-				}}
-			>
-				<button class="button" type="submit">
-					Preview Draft Team
-				</button>
-			</TeamForm>
-		</div>
-	);
 }
 PS.addRoomType(NewsPanel, MainMenuPanel);
