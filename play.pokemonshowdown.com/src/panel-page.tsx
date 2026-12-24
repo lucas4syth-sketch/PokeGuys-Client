@@ -12,6 +12,7 @@ import { PS, PSRoom, type RoomOptions } from "./client-main";
 import { PSPanelWrapper, PSRoomPanel } from "./panels";
 import { BattleLog } from "./battle-log";
 import { TL } from "./battle-dex";
+import { PokeGuysDraftTeamPicker } from "./panel-mainmenu";
 import type { Args } from "./battle-text-parser";
 
 export class SanitizedHTML extends preact.Component<{ children: string }> {
@@ -159,8 +160,17 @@ class PagePanel extends PSRoomPanel<PageRoom> {
 				renderPage = <p>{TL`Loading...`}</p>;
 			} else {
 				renderPage = <div class="page-html-container">
-					<SanitizedHTML>{room.htmlData || ''}</SanitizedHTML>
-				</div>;
+	<SanitizedHTML>{room.htmlData || ''}</SanitizedHTML>
+
+	{room.id === 'view-pokeguysdraft' &&
+		room.htmlData?.includes('pokeguys-draft-picker') &&
+		<div style="max-width:800px;margin:auto;padding:16px">
+			<div class="infobox">
+				<PokeGuysDraftTeamPicker />
+			</div>
+		</div>
+	}
+</div>;
 			}
 		}
 		return <PSPanelWrapper room={room}>
