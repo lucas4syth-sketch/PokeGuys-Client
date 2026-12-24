@@ -1158,12 +1158,15 @@ if (count !== 9) {
     return;
 }
 
-PS.alert(
-    `Selected team: ${team.name}\n\n` +
-    `Team size: 9/9 Pokémon\n` +
-    `Team size check passed.\n\n` +
-    `Nothing has been submitted yet.`
-);
+const species = team.packedTeam
+    .split(']')
+    .filter(Boolean)
+    .map(set => {
+        const fields = set.split('|');
+        return toID(fields[1] || fields[0]);
+    });
+
+PS.send(`/pgdraftcheck ${species.join(',')}`);
 				}}
 			>
 				<button class="button" type="submit">
