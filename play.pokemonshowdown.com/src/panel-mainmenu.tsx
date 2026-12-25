@@ -1140,91 +1140,66 @@ export function PokeGuysDraftTeamPicker() {
     return (
         <div class="pad">
             <h2>Draft Team Registration</h2>
-
             <p>Select your nine-Pokémon team from the Teambuilder.</p>
-
             <TeamForm
                 format="gen4pokeguyssingles"
                 hideFormat
-
-                onValidate={(_event, _format, team) => {
-                    if (!team) return;
-
-                    const sets = team.packedTeam
-                        .split(']')
-                        .filter(Boolean);
-
-                    if (sets.length !== 9) {
-                        PS.alert(
-                            `Your draft team must contain exactly 9 Pokémon.\n\n` +
-                            `Currently selected: ${sets.length}/9`
+                onValidate={(event, _format, team) => {
+                    const button = event.target as HTMLButtonElement;
+                    if (button.value === 'pgbattlecheck') {
+                        const cancel = document.querySelector<HTMLButtonElement>(
+                            'button[name="send"][value^="/pgdraftinvite leave "]'
                         );
+                        const token = cancel?.value.split(' ')[2];
+                        if (!token || !/^[a-z0-9]+-[a-z0-9]+$/.test(token)) {
+                            PS.send('/pgdraftinvite teamcheck');
+                            return;
+                        }
+                        if (!team || team.packedTeam.split(']').filter(Boolean).length !== 9) {
+                            PS.alert('Select exactly nine Pokémon for this battle.');
+                            return;
+                        }
+                        if (window.confirm('Check "' + team.name + '" privately against your locked registration? No battle will start.')) {
+                            PS.send('/pgdraftbattlecheck ' + token + ' ' + encodeURIComponent(team.packedTeam));
+                        }
                         return;
                     }
-
+                    if (!team) return;
+                    const sets = team.packedTeam.split(']').filter(Boolean);
+                    if (sets.length !== 9) {
+                        PS.alert('Your draft team must contain exactly 9 Pokémon. Currently selected ' + sets.length + '/9.');
+                        return;
+                    }
                     const species = sets.map(set => {
                         const fields = set.split('|');
                         return toID(fields[1] || fields[0]);
                     });
-
-                    PS.send(`/pgdraftcheck ${species.join(',')}`);
+                    PS.send('/pgdraftcheck ' + species.join(','));
                 }}
-
                 onSubmit={(_event, _format, team) => {
                     if (!team) return;
-
-                    const count = team.packedTeam
-                        .split(']')
-                        .filter(Boolean).length;
-
+                    const count = team.packedTeam.split(']').filter(Boolean).length;
                     if (count !== 9) {
-                        PS.alert(
-                            `Your draft team must contain exactly 9 Pokémon.\n\n` +
-                            `Currently selected: ${count}/9`
-                        );
+                        PS.alert('Your draft team must contain exactly 9 Pokémon. Currently selected ' + count + '/9.');
                         return;
                     }
-
-                    const confirmed = window.confirm(
-                        `Submit "${team.name}" for the Draft Tournament?\n\n` +
-                        `This will replace any previously submitted team.\n\n` +
-                        `You may resubmit until the tournament begins.\n\n` +
-                        `Held items can still be changed after registration locks.`
-                    );
-
-                    if (!confirmed) return;
-
-                    PS.send(
-                        `/pgdraftsubmit ${encodeURIComponent(team.packedTeam)}`
-                    );
+                    if (!window.confirm(
+                        'Submit "' + team.name + '" for the Draft Tournament?\n\n' +
+                        'This will replace any previously submitted team.\n\n' +
+                        'You may resubmit until the tournament begins.\n\n' +
+                        'Held items can still be changed after registration locks.'
+                    )) return;
+                    PS.send('/pgdraftsubmit ' + encodeURIComponent(team.packedTeam));
                 }}
             >
-                <button
-                    class="button"
-                    type="button"
-                    name="validate"
-                >
-                    Preview Draft Team
-                </button>
-
+                <button class="button" type="button" name="validate">Preview Draft Team</button>
                 {' '}
-
-                <button
-                    class="button"
-                    type="submit"
-                    style="font-weight:bold;"
-                >
-                    Submit Draft Team
-                </button>
+                <button class="button" type="submit" style="font-weight:bold;">Submit Draft Team</button>
+                {' '}
+                <button class="button" type="button" name="validate" value="pgbattlecheck">Check Battle Team</button>
             </TeamForm>
-
-            <p>
-                <small>
-                    Movesets remain private. Teams lock when the
-                    tournament begins. Held items may be changed
-                    between battles.
-                </small>
-            </p>
+            <p><small>Movesets remain private. Teams lock when the tournament begins. Held items may be changed between battles.</small></p>
+            <p><small>After accepting a challenge, refresh this page and use Check Battle Team. This check never saves your team or starts a battle.</small></p>
         </div>
     );
 }
