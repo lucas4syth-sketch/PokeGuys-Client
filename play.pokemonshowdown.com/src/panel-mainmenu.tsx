@@ -12,7 +12,7 @@ import {
 	Config, PS, PSRoom, type PSRoomFocusOptions, type RoomID, type Team,
 } from "./client-main";
 import { PSIcon, PSPanelErrorBoundary, PSPanelWrapper, PSRoomPanel, PSView, ReconnectTimer } from "./panels";
-import type { BattlesRoom } from "./panel-battle";
+import type { BattleRoom, BattlesRoom } from "./panel-battle";
 import type { ChatRoom } from "./panel-chat";
 import type { LadderFormatRoom } from "./panel-ladder";
 import type { RoomsRoom } from "./panel-rooms";
@@ -27,6 +27,58 @@ export type RoomInfo = {
 };
 
 export class MainMenuRoom extends PSRoom {
+	// PokeGuys: an open page can have a successful guest response and still need
+	// a fresh, authorized render. Never replay the last action in the room.
+	private pgSession = 0;
+	private pgAwaitingLogin = true;
+	private pgRefreshRooms(signedIn: boolean, changeAccount: boolean) {
+		const session = ++this.pgSession;
+		const userid = PS.user.userid;
+		const connection = PS.connection;
+		const battles: BattleRoom[] = [];
+		for (const id of Object.keys(PS.rooms)) {
+			const room = PS.rooms[id];
+			if (!room || room.connectMode === 'deleted') continue;
+			if (/^view-pokeguys(?:draft|(?:auction|catalogue)(?:-999)?)$/.test(id)) {
+				const page = room as PSRoom & { setHTMLData?: (html: string) => void };
+				page.setHTMLData?.(signedIn ?
+					'<div class="pad">Refreshing your account…</div>' :
+					'<div class="pad">Sign in to PokeGuys to continue.</div>');
+				if (signedIn && room.connectMode !== 'pending-login') PS.send('/join ' + id);
+				continue;
+			}
+			if (room.type !== 'battle' || !id.startsWith('battle-') ||
+				room.connectMode === null || room.connectMode === 'not-found') continue;
+			const battle = room as BattleRoom;
+			if (changeAccount && battle.side) {
+				battle.side = null;
+				battle.receiveRequest(null);
+				if (battle.battle) {
+					battle.battle.myPokemon = null;
+					battle.battle.myAllyPokemon = null;
+				}
+				battle.update(null);
+			}
+			if (signedIn) battles.push(battle);
+		}
+		if (!battles.length) return;
+		// Give the normal login batch first chance to deliver request + sentchoice.
+		setTimeout(() => {
+			if (session !== this.pgSession || connection !== PS.connection || !connection?.connected ||
+				!PS.user.named || PS.user.userid !== userid) return;
+			const missing: string[] = [];
+			for (const room of battles) {
+				if (PS.rooms[room.id] !== room || room.connectMode === 'deleted' ||
+					room.connectMode === 'not-found' || room.battle?.ended) continue;
+				if (room.connected === false) {
+					room.connect();
+				} else if (!room.request && /^[a-z0-9-]+$/.test(room.id)) {
+					missing.push(room.id);
+				}
+			}
+			if (missing.length) PS.send('/pgresumebattles ' + missing.join(','));
+		}, 500);
+	}
 	override readonly classType: string = 'mainmenu';
 	listeners: Record<string, ((response: any) => void)[] | null> = {};
 	userdetailsCache: {
@@ -118,6 +170,8 @@ export class MainMenuRoom extends PSRoom {
 		switch (cmd) {
 		case 'challstr': {
 			const [, challstr] = args;
+			this.pgAwaitingLogin = true;
+			this.pgSession++;
 			PS.user.challstr = challstr;
 			PSLoginServer.query(
 				'upkeep', { challstr }
@@ -145,7 +199,17 @@ export class MainMenuRoom extends PSRoom {
 				PS.prefs.set('serversettings', { ...PS.prefs.serversettings, ...serverSettings });
 			}
 			void Dex.loadTextData().then(() => PS.updateTranslatedText());
+			const previous = PS.user.named ? PS.user.userid : '';
+			const oldGroup = PS.user.group;
 			PS.user.setName(fullName, named, avatar);
+			const changed = !!previous && (!named || previous !== PS.user.userid);
+			if (named && (this.pgAwaitingLogin || !previous || changed || oldGroup !== PS.user.group)) {
+				this.pgAwaitingLogin = false;
+				this.pgRefreshRooms(true, changed);
+			} else if (!named) {
+				this.pgAwaitingLogin = true;
+				this.pgRefreshRooms(false, changed);
+			}
 			PS.teams.loadRemoteTeams();
 			return true;
 		} case 'updatechallenges': {
@@ -787,7 +851,7 @@ class MainMenuPanel extends PSRoomPanel<MainMenuRoom> {
 					<div class="menugroup">
 						<p><a class={"mainmenu4 mainmenu" + onlineButton} href="battles">{TL`Watch a battle`}</a></p>
 						<p><a class={"mainmenu5 mainmenu" + onlineButton} href="users">{TL`Find a user`}</a></p>
-						<p><a class={"mainmenu6 mainmenu" + onlineButton} href="view-pokeguysauction">{TL`Auction Draft`}</a></p>
+						<p><a class={"mainmenu6 mainmenu" + onlineButton} href="view-pokeguysdraft">{TL`Auction Draft`}</a></p>
 						<p><a class={"mainmenu7 mainmenu" + onlineButton} href="resources">{TL`Info & Resources`}</a></p>
 					</div>
 				</div>
@@ -1204,3 +1268,6 @@ export function PokeGuysDraftTeamPicker() {
     );
 }
 PS.addRoomType(NewsPanel, MainMenuPanel);
+
+
+
