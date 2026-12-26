@@ -32,14 +32,15 @@ export class MainMenuRoom extends PSRoom {
 	private pgSession = 0;
 	private pgAwaitingLogin = true;
 	private pgRefreshRooms(signedIn: boolean, changeAccount: boolean) {
-		const session = ++this.pgSession;
+		document.querySelector<HTMLDialogElement>('dialog#pg-og-picker')?.close();
+        const session = ++this.pgSession;
 		const userid = PS.user.userid;
 		const connection = PS.connection;
 		const battles: BattleRoom[] = [];
 		for (const id of Object.keys(PS.rooms)) {
 			const room = PS.rooms[id];
 			if (!room || room.connectMode === 'deleted') continue;
-			if (/^view-pokeguys(?:draft|(?:auction|catalogue)(?:-999)?)$/.test(id)) {
+			if (/^view-pokeguys(?:og|draft|(?:auction|catalogue)(?:-999)?)$/.test(id)) {
 				const page = room as PSRoom & { setHTMLData?: (html: string) => void };
 				page.setHTMLData?.(signedIn ?
 					'<div class="pad">Refreshing your account…</div>' :
@@ -845,7 +846,7 @@ class MainMenuPanel extends PSRoomPanel<MainMenuRoom> {
 					<div class="menugroup">
 						<p><a class="mainmenu2 mainmenu button" href="teambuilder">{TL`[Teambuilder]`}</a></p>
 						<p><a class={"mainmenu3 mainmenu" + onlineButton} href="ladder">{TL`Ladder`}</a></p>
-						<p><a class={"mainmenu4 mainmenu" + onlineButton} href="view-tournaments-all">{TL`Tournaments`}</a></p>
+						<p><a class={"mainmenu4 mainmenu" + onlineButton} href="view-pokeguysog">OG Tournament</a></p>
 					</div>
 
 					<div class="menugroup">
@@ -1268,6 +1269,80 @@ export function PokeGuysDraftTeamPicker() {
     );
 }
 PS.addRoomType(NewsPanel, MainMenuPanel);
+// OG roster picker. Select individual sets from one or more local teams.
+// Only a confirmed selection is submitted to the private server command.
+if (typeof window !== 'undefined') window.addEventListener('click', event => {
+    const el=event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[name="send"]') : null;
+    const match=el?.value.match(/^\/ogpick (save|cut|battle) (9|12) ([a-z0-9-]+)$/);
+    if (!match || !el || !PS.rooms['view-pokeguysog']) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const [,action,size,arg]=match;
+    const actor=PS.user.userid, socket=PS.connection;
+    if (!PS.user.named || !socket?.connected) return PS.alert('Sign in first.');
+    const dialog=document.createElement('dialog');
+    dialog.id='pg-og-picker';
+    dialog.style.cssText='padding:18px;border:1px solid #8295aa;border-radius:12px;background:#162639;color:#f5f8ff;width:480px;max-width:88vw;max-height:82vh;overflow:auto;';
+    const title=document.createElement('h2');
+    title.textContent=action==='battle'?'Official OG battle':action==='cut'?'Playoff nine':'OG registration';
+    const note=document.createElement('p');
+    note.textContent='Select Pokémon from one or more saved teams. Your selections stay checked when you switch teams. Use the Teambuilder to change items.';
+    const select=document.createElement('select');
+    select.style.cssText='width:100%;padding:6px;color:#142334;background:white';
+    select.add(new Option('Choose a saved team…',''));
+    for(const team of PS.teams.list) {
+        if(!team.isBox)select.add(new Option(team.name+' ('+team.format+')',team.key));
+    }
+    const choices=document.createElement('div'), summary=document.createElement('p');
+    const submit=document.createElement('button'),cancel=document.createElement('button'),clear=document.createElement('button');
+    const picked=new Map<string,{packed:string;label:string}>();
+    const valid=()=>PS.user.named && PS.user.userid===actor && PS.connection===socket &&
+        socket.connected && el.isConnected && dialog.open;
+    const update=()=>{
+        summary.textContent=picked.size+'/'+size+' selected · '+Array.from(picked.values(),x=>x.label).join(', ');
+        submit.disabled=picked.size!==Number(size);
+    };
+    select.onchange=async()=>{
+        const key=select.value,team=PS.teams.byKey[key];
+        choices.textContent='';
+        if(!team)return;
+        try{
+            if(!await PS.teams.loadTeam(team)||!valid()||select.value!==key)return;
+            choices.textContent='';
+            team.packedTeam.split(']').filter(Boolean).forEach((packed,i)=>{
+                const uid=key+':'+i, fields=packed.split('|');
+                const label=(fields[1]||fields[0])+(fields[2]?' @ '+fields[2]:'');
+                const line=document.createElement('label'), box=document.createElement('input');
+                line.style.cssText='display:block;padding:6px 0;border-bottom:1px solid #354964';
+                box.type='checkbox';box.checked=picked.has(uid);
+                box.onchange=()=>{
+                    if(box.checked&&picked.size>=Number(size)){box.checked=false;return;}
+                    if(box.checked)picked.set(uid,{packed,label});else picked.delete(uid);
+                    update();
+                };
+                line.append(box,' '+label);choices.append(line);
+            });
+        }catch{choices.textContent='Team unavailable. Reopen the picker and retry.';}
+    };
+    for(const btn of [submit,clear,cancel]){btn.className='button';btn.type='button';btn.style.margin='4px';}
+    submit.textContent=action==='battle'?'Check battle team':action==='cut'?'Confirm final nine':'Register 12';
+    clear.textContent='Clear';cancel.textContent='Cancel';
+    clear.onclick=()=>{picked.clear();choices.querySelectorAll('input').forEach(b=>{b.checked=false;});update();};
+    cancel.onclick=()=>dialog.close();
+    submit.onclick=()=>{
+        if(!valid()){dialog.close();return PS.alert('Refresh OG Tournament and select your team again.');}
+        if(picked.size!==Number(size)||!window.confirm(submit.textContent+'?\n'+summary.textContent))return;
+        const payload=encodeURIComponent(Array.from(picked.values(),x=>x.packed).join(']'));
+        PS.send((action==='battle'?'/ogbattlecheck ':'/ogsubmit '+action+' ')+arg+' '+payload);
+        dialog.close();
+    };
+    dialog.onclose=()=>{picked.clear();dialog.remove();};
+    dialog.append(title,note,select,choices,summary,submit,clear,cancel);
+    document.body.append(dialog);update();dialog.showModal();
+},true);
 
-
+10:30:11 PM	Notice	Execution started
+9:30:16 PM	Info	OG simulation passed | 30 regular + 7 playoffs | Six placements | Duplicate results ignored
+9:30:17 PM	Info	OG PASS | Season 1 | REGISTRATION | 6 coaches | Auction records unchanged
+10:30:14 PM	Notice	Execution completed
 
